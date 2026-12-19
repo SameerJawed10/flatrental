@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Payment | Dream Home</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="payment.css">
+</head>
+<body>
+    
+    <nav class="navbar">
+        <div class="brand" onclick="goBack()"><i class="fas fa-home"></i> Dream Home</div>
+        <div class="checkout-badge"><i class="fas fa-lock"></i> Secure Checkout</div>
+        <div class="nav-right">
+            <div class="icon-btn" onclick="goBack()"><i class="fas fa-times"></i></div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="pay-card">
+            
+            <div class="header">
+                <div class="icon-circle"><i class="fas fa-receipt"></i></div>
+                <h2 style="margin-bottom: 5px;">Payment Details</h2>
+                <p id="propTitle">Property Title</p>
+                <div class="amount-tag" id="displayPrice">PKR 0</div>
+            </div>
+
+            <label class="section-label">Select Payment Method</label>
+            <div class="method-grid">
+                <div class="method-option active" onclick="selectMethod('easypaisa', this)">
+                    <i class="fa-solid fa-coins method-icon"></i>
+                    <span class="method-name">Easypaisa</span>
+                </div>
+                <div class="method-option" onclick="selectMethod('jazzcash', this)">
+                    <i class="fa-solid fa-money-bill-1-wave method-icon"></i>
+                    <span class="method-name">JazzCash</span>
+                </div>
+                <div class="method-option" onclick="selectMethod('card', this)">
+                    <i class="fa-solid fa-credit-card method-icon"></i>
+                    <span class="method-name">Bank Card</span>
+                </div>
+            </div>
+
+            <div id="wallet-form" style="display:block;">
+                <div class="transfer-box">
+                    <p style="margin-bottom:5px; color:#555;">Please transfer the total amount to:</p>
+                    <h3 id="ownerPhone" style="color:#2c3e50; font-size:1.4rem; letter-spacing:1px;">Loading...</h3>
+                    <div id="ownerNameDisplay" style="font-size:0.9rem; color:#777; margin-bottom:10px;">Account Title: ...</div>
+                    <div class="copy-hint"><i class="far fa-copy"></i> Copy Number</div>
+                </div>
+
+                <div class="input-group" style="margin-top:20px;">
+                    <label>Sender Account Number</label>
+                    <input type="text" inputmode="numeric" placeholder="03XXXXXXXXX" id="senderNum" 
+                           maxlength="11" 
+                           oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)">
+                </div>
+                <div class="input-group">
+                    <label>Transaction ID (TID)</label>
+                    <input type="text" placeholder="e.g. 8329XXXXXX" id="tidNum">
+                </div>
+            </div>
+
+            <div id="card-form" style="display:none;">
+                <div class="transfer-box">
+                    <p style="margin-bottom:5px; color:#555;">Transfer to Owner's Bank Account:</p>
+                    <h3 id="ownerCardDisplay" style="color:#2c3e50; font-size:1.2rem; letter-spacing:2px;">Not Provided</h3>
+                    
+                </div>
+
+                <div class="input-group" style="margin-top:20px;">
+                    <label>Card Number</label>
+                    <div class="input-wrapper has-icon">
+                        <i class="far fa-credit-card"></i>
+                        <input type="text" id="userCardNum" placeholder="0000 0000 0000 0000" maxlength="16" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 16)">
+                    </div>
+                </div>
+
+                <div class="split-row">
+                    <div class="input-group half-width">
+                        <label>Expiry Date</label>
+                        <div class="input-wrapper has-icon">
+                            <i class="far fa-calendar-alt"></i> <input type="month" id="cardExpiry" class="date-picker" placeholder="Select Date"
+                                   style="padding-left: 45px; cursor: pointer;">
+                        </div>
+                    </div>
+
+                    <div class="input-group half-width">
+                        <label>CVC / CVV <i class="fas fa-info-circle" style="color:#aaa; font-size:0.8rem;" title="3 digits on back"></i></label>
+                        <div class="input-wrapper has-icon">
+                            <i class="fas fa-lock" style="font-size:0.8rem; color:#e74c3c;"></i>
+                            <input type="password" id="cardCvc" placeholder="•••" maxlength="3" 
+                                   style="letter-spacing: 3px; font-weight: bold;"
+                                   oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 3)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-pay" onclick="confirmPayment()">
+                Pay Now <i class="fas fa-arrow-right"></i>
+            </button>
+            
+            <a href="#" class="cancel-btn" onclick="goBack()">Cancel Payment</a>
+        </div>
+    </div>
+
+    <div id="customAlert" class="modal-overlay">
+        <div class="custom-alert-card">
+            <div id="alertIcon" class="modal-icon"></div>
+            <h3 id="alertTitle" style="color:#2c3e50; margin-bottom:10px;">Title</h3>
+            <p id="alertMsg" style="color:#666; font-size:0.95rem;">Message</p>
+            <button class="custom-alert-btn" onclick="closeCustomAlert()">OK</button>
+        </div>
+    </div>
+
+    <footer><p>&copy; 2025 Dream Home Rentals.</p></footer>
+    <script src="payment.js"></script>
+</body>
+</html>

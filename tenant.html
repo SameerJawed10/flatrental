@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Tenant Dashboard | Dream Home</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="tenant.css">
+</head>
+<body>
+    <ul class="circles"><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li></ul>
+
+    <nav class="navbar">
+    <div class="brand">
+        <i class="fas fa-home"></i> Dream Home 
+        <span class="nav-badge">Tenant Panel</span>
+    </div>
+
+    <div class="nav-center">
+        <div class="nav-middle">
+            <div class="search-box">
+                <i class="fas fa-map-marker-alt"></i>
+                <select id="filterCity" onchange="render()">
+                    <option value="All">Loading...</option>
+                </select>
+            </div>
+
+           
+
+            <div class="search-box">
+                <i class="fas fa-money-bill-wave"></i>
+                <select id="filterPrice" onchange="render()">
+                    <option value="default">Price: Recommended</option>
+                    <option value="low">Price: Low to High</option>
+                    <option value="high">Price: High to Low</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="nav-right">
+        <div class="icon-btn" onclick="showNotifications()" style="position:relative; cursor:pointer;">
+            <i class="fas fa-bell" style="font-size:1.2rem;"></i>
+            <span id="notif-count" style="
+                position: absolute;
+                top: -5px;
+                right: -5px;
+                background: #e74c3c;
+                color: white;
+                font-size: 0.7rem;
+                padding: 2px 6px;
+                border-radius: 50%;
+                font-weight: bold;
+                display: none;">0</span>
+        </div>
+        
+        <span id="navUser" style="font-weight:600; font-size:0.95rem;">Tenant</span>
+        
+        <div id="profileDropdownBtn" class="profile-dropdown" onclick="toggleDropdown()">
+            
+            <div id="navAvatarIcon" style="width:40px; height:40px; background:#4a90e2; color:white; border-radius:50%; display:flex; justify-content:center; align-items:center;">
+                <i class="fas fa-user"></i>
+            </div>
+
+            <img id="navAvatarImg" src="" style="width:40px; height:40px; border-radius:50%; object-fit:cover; display:none; border:2px solid white; box-shadow:0 2px 5px rgba(0,0,0,0.1);">
+            
+            <i class="fas fa-caret-down" style="color:#777; margin-left: 5px;"></i>
+
+            <div id="dropdownMenu" class="dropdown-menu">
+                <a href="profile.html"><i class="fas fa-user-cog"></i> My Profile</a>
+                <a href="#" onclick="openRentalModal()"><i class="fas fa-list-alt"></i> My Applications</a>
+                <a href="#" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+    <div class="container">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 30px;">
+        <h2 id="pageTitle" style="color:#2c3e50; margin: 0;">Available Properties</h2>
+        
+        <div class="tab-box">
+            <button class="tab-btn active" onclick="switchTab('available')" id="btnAvailable">Available</button>
+            <button class="tab-btn" onclick="switchTab('rented')" id="btnRented">My Rented</button>
+        </div>
+    </div>
+
+    <div id="grid" class="grid"></div>
+    <p id="noResults" style="display:none; text-align:center; color:#777; margin-top:50px;">No properties found.</p>
+</div>
+
+   <div class="modal-overlay" id="detailModal">
+    <div class="modal-card">
+        <div class="modal-img-container">
+            <div id="d-image-container" style="width:100%; height:300px; position:relative; background:#ddd;">
+    </div>
+            <i class="fas fa-times" onclick="closeModal()" style="position:absolute; top:15px; left:15px; background:white; padding:10px; border-radius:50%; cursor:pointer; color:#333; z-index:10;"></i>
+            <i class="fas fa-heart heart-btn" id="d-heart" onclick="toggleLike(this)"></i>
+        </div>
+        
+        <div class="modal-body">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <div>
+                    <h2 id="d-title" style="margin:0; color:#2c3e50; font-size:1.6rem;">Title Here</h2>
+                    <p style="color:#777; margin-top:5px;">
+                        <i class="fas fa-map-marker-alt" style="color:#4a90e2;"></i> <span id="d-city">City</span>
+                    </p>
+                </div>
+                <div style="text-align:right;">
+                    <div id="d-price" class="price" style="font-size:1.5rem;">PKR 0</div>
+                    <small style="color:#999;">/ Month</small>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:20px; margin: 20px 0; padding-bottom:15px; border-bottom:1px solid #eee; color:#555;">
+                <span><i class="fas fa-bed"></i> <strong id="d-beds">0</strong> Beds</span>
+                <span><i class="fas fa-bath"></i> <strong id="d-baths">0</strong> Baths</span>
+                <span style="margin-left:auto;">
+                    <i class="fas fa-user-tie"></i> Owner: <strong id="d-owner" style="color:#333;">-</strong>
+                </span>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <h4 style="margin-bottom:8px; color:#333;">Description</h4>
+                <p id="d-desc" style="color:#666; font-size:0.95rem; line-height:1.6;">No description.</p>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <h4 style="margin-bottom:8px; color:#333;">Full Address</h4>
+                <p style="background:#f8f9fa; padding:10px; border-radius:6px; font-size:0.9rem;">
+                    <i class="fas fa-location-arrow" style="color:#4a90e2;"></i> <span id="d-address">Address here</span>
+                </p>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <h4 style="margin-bottom:8px; color:#333;">Amenities</h4>
+                <div id="d-amenities" class="amenities-grid">
+                    </div>
+            </div>
+
+            <div id="actionArea" style="margin-top:20px;"></div>
+        </div>
+    </div>
+</div>
+
+    <div class="modal-overlay" id="feedbackModal">
+        <div class="modal-card" style="width:90%; max-width:400px; padding:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <h3 style="margin:0; color:#2c3e50;" id="fbTitle">Submit Review</h3>
+                <i class="fas fa-times" style="cursor:pointer; font-size:1.2rem; color:#777;" onclick="document.getElementById('feedbackModal').style.display='none'"></i>
+            </div>
+            <textarea id="fbText" rows="5" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; resize:none;" placeholder="Write here..."></textarea>
+            <button class="btn-action btn-rent" onclick="submitFeedback()">Submit</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="notificationModal">
+        <div class="modal-card" style="max-width:500px; padding:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <h3 style="margin:0; color:#2c3e50;">Notifications</h3>
+                <i class="fas fa-times" style="cursor:pointer; font-size:1.2rem; color:#777;" onclick="document.getElementById('notificationModal').style.display='none'"></i>
+            </div>
+            <div id="notificationList"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="rentalModal">
+        <div class="modal-card" style="max-width:500px; padding:20px;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:15px;"><h3>My Applications</h3><i class="fas fa-times" onclick="document.getElementById('rentalModal').style.display='none'" style="cursor:pointer;"></i></div>
+            <div id="rentalList"></div>
+        </div>
+    </div>
+
+    <div id="customAlert" class="modal-overlay">
+        <div class="custom-alert-card">
+            <div id="alertIcon" style="font-size:3rem; margin-bottom:15px;"></div>
+            <h3 id="alertTitle" style="color:#2c3e50; margin-bottom:10px;">Title</h3>
+            <p id="alertMsg" style="color:#666; font-size:0.95rem;">Message</p>
+            <button class="custom-alert-btn" onclick="closeCustomAlert()">OK</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="blockModal">
+        <div class="modal-card" style="width: 400px; padding: 40px; text-align: center;">
+            <i class="fas fa-user-shield" style="font-size: 3rem; color: #e74c3c; margin-bottom: 15px;"></i>
+            <h2>Complete Profile</h2>
+            <p style="color:#666; font-size:0.95rem;">You must complete your profile (CNIC & Phone) before renting.</p>
+            <button onclick="navigateTo('profile.html')" class="btn-action btn-rent" style="margin-top:20px;">Go to Profile</button>
+            <button onclick="document.getElementById('blockModal').style.display='none'" style="background:none; border:none; color:#777; margin-top:10px; cursor:pointer;">Cancel</button>
+        </div>
+    </div>
+
+    <div id="customAlert" class="modal-overlay">
+    <div class="custom-alert-card">
+        <div id="alertIcon" style="font-size:3rem; margin-bottom:10px;"></div>
+        <h3 id="alertTitle" style="color:#2c3e50;">Title</h3>
+        <p id="alertMsg" style="color:#666;">Message</p>
+        <button class="custom-alert-btn" onclick="closeCustomAlert()">OK</button>
+    </div>
+</div>
+
+    <div class="modal-overlay" id="rentalModal">
+    <div class="modal-card" style="max-width: 600px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:15px; border-bottom:1px solid #eee; padding-bottom:10px;">
+            <h3 style="margin:0; color:#2c3e50;">My Applications</h3>
+            <i class="fas fa-times" onclick="document.getElementById('rentalModal').style.display='none'" style="cursor:pointer; font-size:1.2rem;"></i>
+        </div>
+        
+        <div id="rentalList"></div>
+    </div>
+</div>
+
+<div id="customAlert" class="modal-overlay">
+    <div class="custom-alert-card">
+        <div id="alertIcon" style="font-size:3rem; margin-bottom:10px;"></div>
+        <h3 id="alertTitle" style="color:#2c3e50;">Title</h3>
+        <p id="alertMsg" style="color:#666;">Message</p>
+        <button class="custom-alert-btn" onclick="closeCustomAlert()">OK</button>
+    </div>
+</div>
+
+    <footer><p>&copy; 2025 Dream Home Rentals. All rights reserved.</p><div style="margin-top: 10px;"> <i class="fab fa-facebook"></i> <i class="fab fa-twitter"></i> <i class="fab fa-instagram"></i> </div></footer>
+
+    <script src="tenant.js"></script>
+</body>
+</html>

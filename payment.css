@@ -1,0 +1,164 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+/* --- GLOBAL RESET --- */
+html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-family: 'Poppins', sans-serif;
+    background: #f4f7f6;
+    overflow-x: hidden;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* NAVBAR */
+.navbar { background: white; padding: 0 40px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; height: 70px; width: 100%; position:relative; z-index:100; }
+.brand { font-size: 1.4rem; font-weight: 700; color: #4a90e2; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.checkout-badge { background:#e3f2fd; color:#4a90e2; padding:5px 15px; border-radius:20px; font-size:0.85rem; font-weight:600; display:flex; gap:5px; align-items:center; }
+.icon-btn { font-size:1.2rem; color:#777; cursor:pointer; transition:0.3s; }
+.icon-btn:hover { color:#e74c3c; transform:rotate(90deg); }
+
+/* CONTAINER */
+.container { flex: 1; display: flex; justify-content: center; align-items: center; padding: 40px 20px; }
+
+/* CARD DESIGN */
+.pay-card { 
+    background: white; 
+    width: 100%; 
+    max-width: 550px; 
+    border-radius: 20px; 
+    padding: 40px; 
+    box-shadow: 0 20px 60px rgba(0,0,0,0.08); 
+    position: relative;
+}
+
+.header { text-align: center; margin-bottom: 30px; }
+.icon-circle { width: 60px; height: 60px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; margin: 0 auto 15px; font-size: 1.5rem; box-shadow: 0 5px 15px rgba(118, 75, 162, 0.3); }
+.amount-tag { background: #f0fdf4; color: #166534; padding: 5px 15px; border-radius: 20px; display: inline-block; font-weight: 700; font-size: 1.2rem; margin-top: 5px; border: 1px solid #bbf7d0; }
+
+/* PAYMENT METHODS GRID */
+.section-label { font-size: 0.9rem; font-weight: 600; color: #374151; margin-bottom: 10px; display: block; }
+.method-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 30px; }
+
+.method-option { 
+    border: 2px solid #f3f4f6; 
+    border-radius: 12px; 
+    padding: 15px 5px; 
+    cursor: pointer; 
+    transition: 0.3s; 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center; 
+    gap: 8px; 
+    text-align: center; 
+    background: white; 
+}
+.method-option:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+.method-icon { font-size: 1.5rem; color: #555; }
+.wallet-img { width: 35px; height: 35px; object-fit: contain; }
+.method-name { font-size: 0.75rem; font-weight: 600; color: #555; }
+
+/* Active States */
+.method-option.active { border-color: #087d06; background: #eff6ff; }
+.method-option.active .method-icon, .method-option.active .method-name { color: #048825; }
+
+/* Specific Colors for EP/JC */
+.method-option[onclick*="easypaisa"].active { border-color: #27ae60; background: #f0fdf4; }
+.method-option[onclick*="easypaisa"].active .method-name { color: #27ae60; }
+
+.method-option[onclick*="jazzcash"].active { border-color: #c0392b; background: #fef2f2; }
+.method-option[onclick*="jazzcash"].active .method-name { color: #c0392b; }
+
+/* INPUT FIELDS */
+.input-group { margin-bottom: 20px; }
+.input-group label { display: block; font-size: 0.85rem; font-weight: 600; color: #374151; margin-bottom: 8px; }
+.input-wrapper { position: relative; }
+.input-wrapper i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #9ca3af; pointer-events: none; }
+.input-wrapper input, .expiry-select, #senderNum, #tidNum { 
+    width: 100%; 
+    padding: 12px 15px; 
+    border: 1px solid #e5e7eb; 
+    border-radius: 10px; 
+    font-size: 0.95rem; 
+    outline: none; 
+    transition: 0.3s; 
+    background: #f9fafb;
+}
+.input-wrapper.has-icon input { padding-left: 45px; }
+.input-wrapper input:focus, .expiry-select:focus, #senderNum:focus, #tidNum:focus { border-color: #4a90e2; background: white; box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1); }
+
+/* WALLET INFO BOX */
+.transfer-box {
+    background: #f8fafc;
+    border: 2px dashed #cbd5e1;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    margin-bottom: 10px;
+}
+.copy-hint { font-size: 0.8rem; color: #4a90e2; cursor: pointer; font-weight: 600; }
+.copy-hint:hover { text-decoration: underline; }
+
+/* SPLIT ROW */
+.split-row { display: flex; gap: 20px; }
+.half-width { flex: 1; }
+.expiry-container { display: flex; gap: 10px; }
+.expiry-select { flex: 1; padding: 12px 10px; }
+
+/* BUTTONS */
+.btn-pay { 
+    width: 100%; 
+    padding: 15px; 
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+    color: white; 
+    border: none; 
+    border-radius: 12px; 
+    font-size: 1.1rem; 
+    font-weight: 600; 
+    cursor: pointer; 
+    display: flex; 
+    justify-content: center; 
+    align-items: center; 
+    gap: 10px; 
+    transition: 0.3s; 
+    margin-top: 10px; 
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+}
+.btn-pay:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4); }
+
+.cancel-btn { display: block; text-align: center; margin-top: 20px; color: #6b7280; text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+.cancel-btn:hover { color: #e74c3c; }
+
+.hidden { display: none; }
+
+/* ALERTS & FOOTER */
+.modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 5000; display: none; justify-content: center; align-items: center; backdrop-filter: blur(5px); }
+.custom-alert-card { background: white; padding: 30px; border-radius: 15px; width: 400px; text-align: center; }
+.custom-alert-btn { width: 100%; background: #4a90e2; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 600; cursor: pointer; margin-top: 20px; }
+.modal-icon { font-size: 3rem; margin-bottom: 15px; }
+footer { background: #1a252f; color: #bdc3c7; text-align: center; padding: 25px 20px; margin-top: auto; font-size: 0.9rem; }
+/* --- NEW STYLES FOR PAYMENT FORM --- */
+
+/* Calendar Input Styling */
+
+
+/* Hover Effect on Date */
+input[type="month"]:hover {
+    border-color: #4a90e2;
+    background-color: #f0f9ff;
+}
+
+/* Secure CVC Field */
+input[type="password"] {
+    font-family: 'Courier New', Courier, monospace; /* Monospace for dots */
+    letter-spacing: 2px;
+}
+
+/* CVC Label Info */
+.input-group label i {
+    cursor: help;
+    margin-left: 5px;
+}

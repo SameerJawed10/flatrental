@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Access | Dream Home</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="index.css">
+
+    <style>
+        /* --- PRELOADER CSS START --- */
+        #preloader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #ffffff; /* White Background */
+            z-index: 99999; /* Sabse upar */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            /* Slide Left Animation Logic */
+            transition: transform 0.8s cubic-bezier(0.77, 0, 0.175, 1); 
+        }
+
+        /* Slide Out Class (JS se add hogi) */
+        .slide-out {
+            transform: translateX(-100%);
+        }
+
+        /* House Icon Animation */
+        .loader-icon {
+            font-size: 5rem;
+            background: linear-gradient(45deg, #4a90e2, #00d2ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+            animation: pulse 1.5s infinite;
+        }
+
+        /* Brand Name */
+        .loader-brand {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #2c3e50;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        /* Bouncing Dots */
+        .loading-dots span {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            background: #4a90e2;
+            border-radius: 50%;
+            margin: 0 4px;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .loading-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .loading-dots span:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        /* Jab tak load ho raha hai, scroll band rakhein */
+        body.loading-active {
+            overflow: hidden;
+        }
+        /* --- PRELOADER CSS END --- */
+    </style>
+</head>
+<body class="loading-active"> 
+
+    <div id="preloader">
+        <i class="fas fa-home loader-icon"></i>
+        <div class="loader-brand">Dream Home</div>
+        <div class="loading-dots">
+            <span></span><span></span><span></span>
+        </div>
+    </div>
+    <div id="customAlert" class="modal-overlay">
+        <div class="custom-alert-card">
+            <div id="alertIcon" class="modal-icon"></div>
+            <h3 id="alertTitle" style="color:#2c3e50; margin-bottom:10px;">Title</h3>
+            <p id="alertMsg" style="color:#666; font-size:0.95rem;">Message</p>
+            <button class="custom-alert-btn" onclick="closeCustomAlert()">OK</button>
+        </div>
+    </div>
+
+    <div class="main-wrapper">
+        <div class="left-panel">
+            <div class="left-content">
+                <i class="fas fa-house-chimney-window startup-logo"></i>
+                
+                <div class="text-container">
+                    <h1 class="typing-text">Welcome to Dream Home!</h1>
+                    <p class="fade-in-text">Secure. Verified. Reliable.<br>Manage your property with confidence.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <ul class="circles"><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li></ul>
+            <div class="auth-container">
+                <div id="loginForm">
+                    <h2>Welcome</h2>
+                    <p style="color:#777; margin-bottom:20px;">Login</p>
+                    <form onsubmit="handleLogin(event)">
+                        <div class="input-group"><input type="email" id="loginEmail" placeholder="Email Address" required><i class="fas fa-envelope icon-left"></i></div>
+                        <div class="input-group"><input type="password" id="loginPass" class="has-eye" placeholder="Password" required><i class="fas fa-lock icon-left"></i><i class="fas fa-eye icon-right" onclick="togglePass('loginPass', this)"></i></div>
+                        <div class="form-options">
+                            <label class="remember-label"><input type="checkbox" id="rememberMe"> Remember me</label>
+                            <a href="forgot_password.html" style="color: #f81212; text-decoration: none; font-size: 0.9rem;">Forgot Password?</a>
+                        </div>
+                        <button type="submit" class="btn">Login</button>
+                    </form>
+                    <div class="switch-link">New here? <a onclick="toggle()">Create Account</a></div>
+                </div>
+                
+                <div id="regForm" class="hidden">
+                    <div style="display:flex; align-items:center; gap:15px; margin-bottom:10px;"><i class="fas fa-arrow-left" onclick="toggle()" style="cursor:pointer; font-size:1.2rem; color:#718096;"></i><h2 style="margin:0;">Register</h2></div>
+                    <p style="color:#718096; margin-bottom:25px; font-size:0.9rem;">Join as Tenant or Owner</p>
+                    <form onsubmit="handleRegister(event)">
+                        <div class="input-group"><input type="text" id="regName" placeholder="Full Name" required><i class="fas fa-user icon-left"></i></div>
+                        <div class="input-group"><select id="regRole" required><option value="" disabled selected>Select Role</option><option value="tenant">Tenant</option><option value="owner">Owner</option></select><i class="fas fa-users-cog icon-left"></i></div>
+                        <div class="input-group"><input type="number" id="regCNIC" placeholder="CNIC (13 Digits)" required oninput="if(this.value.length > 13) this.value = this.value.slice(0, 13);"><i class="fas fa-id-card icon-left"></i></div>
+                        <div class="input-group"><input type="number" id="regPhone" placeholder="Phone (11 Digits)" required oninput="if(this.value.length > 11) this.value = this.value.slice(0, 11);"><i class="fas fa-phone icon-left"></i></div>
+                        <div class="input-group"><input type="email" id="regEmail" placeholder="Email Address" required><i class="fas fa-envelope icon-left"></i></div>
+                        <div class="input-group"><input type="password" id="regPass" class="has-eye" placeholder="Password" required onkeyup="checkStrength()"><i class="fas fa-lock icon-left"></i><i class="fas fa-eye icon-right" onclick="togglePass('regPass', this)"></i></div>
+                        <ul class="password-checklist" id="checklist"><li id="req-len" class="checklist-item"><i class="fas fa-circle"></i> Min 8 chars</li><li id="req-upper" class="checklist-item"><i class="fas fa-circle"></i> 1 Uppercase</li><li id="req-num" class="checklist-item"><i class="fas fa-circle"></i> 1 Number</li></ul>
+                        <div class="input-group"><input type="password" id="regConfirmPass" class="has-eye" placeholder="Confirm Password" required><i class="fas fa-lock icon-left"></i><i class="fas fa-eye icon-right" onclick="togglePass('regConfirmPass', this)"></i></div>
+                        <button type="submit" class="btn">Register</button>
+                    </form>
+                    <div class="switch-link">Already a member? <a onclick="toggle()">Login here</a></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="login.js"></script>
+
+    <script>
+        window.addEventListener('load', () => {
+            const preloader = document.getElementById('preloader');
+            const body = document.body;
+
+            // Thoda sa delay diya taaki animation user dekh sake (1.5 seconds)
+            setTimeout(() => {
+                // Slide Left Animation Trigger
+                preloader.classList.add('slide-out');
+                
+                // Scroll wapis enable karein
+                body.classList.remove('loading-active');
+
+                // Animation complete hone ke baad element ko remove karein
+                setTimeout(() => {
+                    preloader.style.display = 'none';
+                }, 800); // 0.8s slide duration ke barabar
+            }, 1500); 
+        });
+    </script>
+</body>
+</html>

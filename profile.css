@@ -1,0 +1,177 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+/* --- 1. GLOBAL RESET (Fixes Top Space) --- */
+html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-family: 'Poppins', sans-serif;
+    background: #f4f7f6;
+    overflow-x: hidden;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* --- 2. NAVBAR --- */
+.navbar { 
+    background: rgba(255, 255, 255, 0.95); 
+    padding: 0 40px; 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05); 
+    height: 70px; 
+    width: 100%; 
+    position: relative; 
+    z-index: 100; 
+}
+.brand { font-size: 1.4rem; font-weight: 700; color: #4a90e2; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.nav-badge { color: #777; font-weight: 400; font-size: 1.1rem; border-left: 2px solid #ddd; padding-left: 15px; margin-left: 10px; }
+.nav-right a { text-decoration: none; color: #e74c3c; font-weight: 600; font-size: 0.9rem; transition: 0.3s; cursor: pointer; }
+.nav-right a:hover { color: #c0392b; }
+
+/* --- 3. CONTAINER & CARD --- */
+.container { 
+    flex: 1; 
+    display: flex; 
+    justify-content: center; 
+    align-items: center; 
+    padding: 40px 20px; 
+    width: 100%; 
+    position: relative; 
+    z-index: 5; 
+}
+
+.profile-card { 
+    background: white; 
+    width: 100%; 
+    max-width: 900px; 
+    border-radius: 20px; 
+    box-shadow: 0 15px 50px rgba(0,0,0,0.1); 
+    display: flex; 
+    overflow: hidden; 
+    min-height: 550px; 
+    border: 1px solid #f0f0f0;
+}
+
+/* Sidebar Styling */
+.profile-sidebar { 
+    width: 35%; 
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center; 
+    justify-content: center; 
+    padding: 40px; 
+    color: white; 
+    text-align: center; 
+}
+
+.avatar-img { 
+    width: 100%; height: 100%; 
+    border-radius: 50%; 
+    object-fit: cover; 
+    border: 5px solid rgba(255,255,255,0.3); 
+    background: white; 
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+/* Content Area */
+.profile-content { width: 65%; padding: 50px; position: relative; }
+
+/* --- 4. FORM LAYOUT & INPUTS --- */
+
+/* Fix for <div class="grid"> in your HTML */
+.grid {
+    display: grid; /* This was missing */
+    grid-template-columns: 1fr 1fr; /* Default to 2 columns */
+    gap: 20px;
+}
+
+.form-group { margin-bottom: 5px; }
+
+.form-group label { 
+    display: block; 
+    font-size: 0.9rem; 
+    font-weight: 600; 
+    color: #555; 
+    margin-bottom: 8px; 
+}
+
+/* Make inputs look modern */
+.form-group input { 
+    width: 100%; 
+    padding: 14px 16px; 
+    border: 1px solid #d1d5db; 
+    border-radius: 8px; 
+    font-size: 0.95rem; 
+    outline: none; 
+    transition: 0.3s; 
+    background: #fff; 
+    color: #333;
+    font-family: 'Poppins', sans-serif;
+}
+
+.form-group input:focus { 
+    border-color: #4a90e2; 
+    background: white; 
+    box-shadow: 0 0 0 4px rgba(74, 144, 226, 0.1); 
+}
+
+/* Fix for Readonly inputs (Email) */
+.form-group input:read-only { 
+    background: #f3f4f6 !important; /* Force override inline style */
+    cursor: not-allowed; 
+    color: #777; 
+    border-color: #e5e7eb;
+}
+
+/* --- 5. BUTTON STYLING --- */
+/* Your HTML uses .btn and .btn-primary */
+.btn {
+    padding: 12px 35px;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+    display: inline-block;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+}
+
+/* --- 6. MODAL & ALERTS --- */
+.modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 5000; display: none; justify-content: center; align-items: center; backdrop-filter: blur(5px); }
+.custom-alert-card { background: white; padding: 30px; border-radius: 15px; width: 400px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+.custom-alert-btn { width: 100%; background: #4a90e2; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 600; cursor: pointer; margin-top: 20px; }
+.modal-icon { font-size: 3rem; margin-bottom: 15px; display:block; text-align:center; }
+
+/* --- 7. FOOTER --- */
+footer { background: #1a252f; color: #bdc3c7; text-align: center; padding: 25px 20px; margin-top: auto; font-size: 0.9rem; position: relative; z-index: 5; }
+
+/* Background Animation Circles */
+.circles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; z-index: 0; pointer-events: none; margin: 0; padding: 0; }
+.circles li { position: absolute; display: block; list-style: none; width: 20px; height: 20px; background: rgba(74, 144, 226, 0.15); animation: animate 25s linear infinite; bottom: -150px; border-radius: 10%; }
+.circles li:nth-child(1) { left: 25%; width: 80px; height: 80px; animation-delay: 0s; }
+.circles li:nth-child(2) { left: 10%; width: 20px; height: 20px; animation-delay: 2s; }
+.circles li:nth-child(3) { left: 70%; width: 20px; height: 20px; animation-delay: 4s; }
+@keyframes animate { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(-1000px) rotate(720deg); opacity: 0; } }
+
+/* Responsive Mobile Fix */
+@media (max-width: 768px) {
+    .profile-card { flex-direction: column; }
+    .profile-sidebar, .profile-content { width: 100%; padding: 30px; }
+    .grid { grid-template-columns: 1fr; } /* Stack inputs on mobile */
+}

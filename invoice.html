@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Invoice | Dream Home</title>
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body { background: #f4f7f6; font-family: 'Poppins', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        
+        .invoice-card {
+            background: white; width: 100%; max-width: 700px; padding: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); border-radius: 5px; position: relative; overflow: hidden;
+        }
+
+        /* Header */
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 20px; margin-bottom: 30px; }
+        .brand { font-size: 1.5rem; font-weight: 700; color: #2c3e50; }
+        .invoice-title { font-size: 2rem; color: #bdc3c7; font-weight: 700; letter-spacing: 2px; }
+
+        /* PAID STAMP */
+        .paid-stamp {
+            position: absolute; top: 150px; right: 50px;
+            font-family: 'Courier Prime', monospace;
+            font-size: 4rem; font-weight: 700; color: #2ecc71;
+            border: 5px solid #2ecc71; padding: 10px 20px;
+            transform: rotate(-15deg); opacity: 0.3;
+            text-transform: uppercase; pointer-events: none;
+        }
+
+        /* Details Grid */
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px; }
+        .label { font-size: 0.85rem; color: #7f8c8d; text-transform: uppercase; margin-bottom: 5px; }
+        .value { font-size: 1rem; color: #2c3e50; font-weight: 600; }
+
+        /* Table */
+        table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+        th { text-align: left; background: #f8f9fa; padding: 12px; color: #555; font-size: 0.9rem; }
+        td { padding: 15px 12px; border-bottom: 1px solid #eee; color: #333; }
+        .total-row td { font-size: 1.2rem; font-weight: 700; color: #2c3e50; border-top: 2px solid #333; border-bottom: none; }
+
+        /* Footer Buttons */
+        .actions { text-align: center; margin-top: 40px; display: flex; justify-content: center; gap: 15px; }
+        .btn { padding: 12px 25px; border-radius: 5px; border: none; cursor: pointer; font-weight: 600; transition: 0.3s; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-print { background: #2c3e50; color: white; }
+        .btn-home { background: #4a90e2; color: white; }
+        .btn:hover { opacity: 0.9; transform: translateY(-2px); }
+
+        @media print {
+            body { background: white; }
+            .invoice-card { box-shadow: none; padding: 0; }
+            .actions { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="invoice-card" id="invoiceArea">
+        <div class="paid-stamp">PAID</div>
+
+        <div class="header">
+            <div class="brand"><i class="fas fa-home"></i> Dream Home</div>
+            <div class="invoice-title">INVOICE</div>
+        </div>
+
+        <div class="info-grid">
+            <div>
+                <div class="label">Billed To</div>
+                <div class="value" id="tenantName">Loading...</div>
+                <div class="value" id="tenantEmail" style="font-size:0.9rem; font-weight:400;">...</div>
+            </div>
+            <div style="text-align: right;">
+                <div class="label">Transaction ID</div>
+                <div class="value" id="tid">#---------</div>
+                <div class="label" style="margin-top:10px;">Date</div>
+                <div class="value" id="date">--/--/----</div>
+            </div>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th>Payment Method</th>
+                    <th style="text-align:right;">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>
+                        <div style="font-weight:600;" id="propTitle">Property Booking</div>
+                        <div style="font-size:0.85rem; color:#777;">Advance Payment (20%)</div>
+                    </td>
+                    <td id="method" style="text-transform:capitalize;">-</td>
+                    <td style="text-align:right;" id="amount">-</td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr class="total-row">
+                    <td colspan="2">Total Paid</td>
+                    <td style="text-align:right;" id="totalAmount">-</td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <div style="margin-top: 50px; text-align: center; color: #7f8c8d; font-size: 0.9rem;">
+            <p>Thank you for trusting Dream Home Rentals!</p>
+            <p style="font-size: 0.8rem;">This is a computer-generated receipt and does not require a signature.</p>
+        </div>
+
+        <div class="actions">
+            <button onclick="window.print()" class="btn btn-print"><i class="fas fa-print"></i> Print Invoice</button>
+            <a href="tenant.html" class="btn btn-home"><i class="fas fa-check"></i> Finish</a>
+        </div>
+    </div>
+
+    <script>
+        // Data Load Logic
+        window.onload = function() {
+            const params = new URLSearchParams(window.location.search);
+            
+            // Format Currency
+            const amt = parseInt(params.get('amount') || 0).toLocaleString();
+
+            document.getElementById('tenantName').innerText = params.get('name') || 'Valued Tenant';
+            document.getElementById('tenantEmail').innerText = params.get('email') || '';
+            document.getElementById('tid').innerText = '#' + (params.get('tid') || 'N/A');
+            document.getElementById('date').innerText = new Date().toLocaleDateString();
+            document.getElementById('propTitle').innerText = params.get('prop') || 'Property Booking';
+            document.getElementById('method').innerText = params.get('method') || 'Online';
+            document.getElementById('amount').innerText = 'PKR ' + amt;
+            document.getElementById('totalAmount').innerText = 'PKR ' + amt;
+        };
+    </script>
+</body>
+</html>
