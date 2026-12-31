@@ -324,19 +324,53 @@ function showNotifications() {
     });
 }
 
+let ownerClearConfirmPending = false;
 function clearAllNotifications() {
+    const email = (typeof currentUser !== 'undefined' && currentUser && currentUser.email)
+        ? currentUser.email
+        : (JSON.parse(localStorage.getItem('currentUser') || 'null') || {}).email;
+    if (!email) return;
+
+    if (!ownerClearConfirmPending) {
+        ownerClearConfirmPending = true;
+        const container = document.getElementById('notif-content');
+        if (container && !document.getElementById('clearNotifConfirmBar')) {
+            const bar = document.createElement('div');
+            bar.id = 'clearNotifConfirmBar';
+            bar.style.cssText = "padding:12px 14px;margin-bottom:10px;background:#fff8eb;border:1px solid #f3d299;border-left:4px solid #e74c3c;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:0.9rem;box-shadow:0 2px 8px rgba(15,23,42,0.06);";
+            bar.innerHTML = "<span style=\"color:#1e293b;font-weight:600;line-height:1.3;\">Clear all notifications?</span><span style=\"display:flex;gap:8px;flex-shrink:0;\"><button type=\"button\" onclick=\"confirmClearAllNotifications()\" style=\"padding:6px 14px;border:none;border-radius:8px;background:#e74c3c;color:#fff;font-weight:600;font-size:0.84rem;cursor:pointer;box-shadow:0 2px 6px rgba(231,76,60,0.28);\">Confirm</button><button type=\"button\" onclick=\"cancelClearAllNotifications()\" style=\"padding:6px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#334155;font-weight:600;font-size:0.84rem;cursor:pointer;\">Cancel</button></span>";
+            container.prepend(bar);
+        }
+        return;
+    }
+    confirmClearAllNotifications();
+}
+function cancelClearAllNotifications() {
+    ownerClearConfirmPending = false;
+    document.getElementById('clearNotifConfirmBar')?.remove();
+}
+function confirmClearAllNotifications() {
+    ownerClearConfirmPending = false;
+    document.getElementById('clearNotifConfirmBar')?.remove();
+    const email = (typeof currentUser !== 'undefined' && currentUser && currentUser.email)
+        ? currentUser.email
+        : (JSON.parse(localStorage.getItem('currentUser') || 'null') || {}).email;
+    if (!email) return;
+
     fetch('api/clear_notifications.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: currentUser.email })
+        body: JSON.stringify({ email })
     })
     .then(res => res.json())
     .then(data => {
         if (data.status === 'success') {
-            setNotifBadge(0);
-            document.getElementById('notif-content').innerHTML = "<p style='text-align:center; color:#777;'>Notifications Cleared.</p>";
+            if (typeof setNotifBadge === 'function') setNotifBadge(0);
+            const container = document.getElementById('notif-content');
+            if (container) container.innerHTML = "<p style='text-align:center; color:#777;'>Notifications Cleared.</p>";
         }
-    });
+    })
+    .catch(err => console.error(err));
 }
 
 function loadPayments() {
