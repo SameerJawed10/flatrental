@@ -2,13 +2,13 @@
 // api/db_connect.php
 
 // 1. Error Reporting ON karein
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
+// error_reporting(E_ALL);
+// ini_set('display_errors', 1);
 
-$servername = "localhost";
-$username = "root";
-$password = "";
-$dbname = "dream_home_db"; 
+$servername = "dreamhome-rds.cd6wiicosd88.ap-southeast-2.rds.amazonaws.com";
+$username = "admin";
+$password = "dreamhomedb123+";
+$dbname = "dreamhome_db"; 
 
 // 2. Connection banayein
 $conn = new mysqli($servername, $username, $password, $dbname);

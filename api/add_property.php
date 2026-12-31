@@ -34,8 +34,13 @@ if (isset($_FILES['images']) && is_array($_FILES['images']['name'])) {
         $fileSize = $_FILES['images']['size'][$i] ?? 0;
         $ext      = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
 
-        if (!in_array($ext, $allowedExt, true) || $fileSize > 5 * 1024 * 1024) {
-            continue;
+        if (!in_array($ext, $allowedExt, true)) {
+            echo json_encode(["status" => "error", "message" => "Unsupported image format: ."]);
+            exit;
+        }
+        if ($fileSize > 15 * 1024 * 1024) {
+            echo json_encode(["status" => "error", "message" => "Image exceeds 15MB limit."]);
+            exit;
         }
 
         $safeBase    = preg_replace('/[^A-Za-z0-9._-]/', '_', basename($fileName));

@@ -382,3 +382,5 @@ footer { background: #1a252f; color: #bdc3c7; text-align: center; padding: 25px 
     }
 }
 
+
+.status-declined, .badge.status-declined { background: #e74c3c !important; color: #ffffff !important; }

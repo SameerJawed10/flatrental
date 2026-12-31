@@ -29,10 +29,10 @@ function notifySave(message, type = 'success') {
 
 function setNotifBadge(count) {
     const num = Math.max(0, parseInt(count || 0, 10));
-    const badge = document.getElementById('notif-count') || document.getElementById('notifBadge');
+    const badge = document.getElementById('req-count') || document.getElementById('notif-count') || document.getElementById('notifBadge');
     if (badge) {
         badge.innerText = num;
-        badge.style.display = num > 0 ? 'inline-block' : 'none';
+        badge.style.display = num > 0 ? 'inline-flex' : 'none';
     }
 }
 
@@ -120,7 +120,7 @@ function loadProps() {
             <div class="list-card" style="display:block; padding:0; overflow:hidden; margin-bottom:20px;">
                 ${sliderHTML}
                 <div style="padding:15px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
-                    <div style="min-width:0; flex:1;">
+                    <div style="min-width:0; flex:1; text-align:left;">
                         <h4 style="margin:0; font-size:1.1rem;">${f.title}</h4>
                         <p style="margin:5px 0 0; color:#777; font-size:0.9rem;">
                             <i class="fas fa-map-marker-alt"></i> ${f.city}
@@ -650,3 +650,29 @@ window.onclick = function (e) {
         if (menu) menu.classList.remove('show');
     }
 };
+window.addEventListener("pageshow", function(e) {
+  var u = null;
+  try { u = JSON.parse(localStorage.getItem("currentUser") || "null"); } catch (err) {}
+  var img = document.getElementById("navAvatarImg");
+  if (img && u && u.avatar) {
+    var sep = u.avatar.indexOf("?") >= 0 ? "&" : "?";
+    img.src = u.avatar.replace(/([?&])t=\d+(&|$)/, "$1").replace(/[?&]$/, "") + sep + "t=" + Date.now();
+    img.style.display = "block";
+  }
+  if (u && u.email && (e.persisted || document.visibilityState === "visible")) {
+    fetch("api/get_user.php?email=" + encodeURIComponent(u.email) + "&t=" + Date.now())
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (d && d.status === "success" && d.user && d.user.avatar) {
+          u.name = d.user.name || u.name;
+          u.avatar = d.user.avatar;
+          localStorage.setItem("currentUser", JSON.stringify(u));
+          if (img) {
+            var s = d.user.avatar.indexOf("?") >= 0 ? "&" : "?";
+            img.src = d.user.avatar + s + "t=" + Date.now();
+            img.style.display = "block";
+          }
+        }
+      }).catch(function(){});
+  }
+});

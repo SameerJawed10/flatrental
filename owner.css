@@ -107,7 +107,9 @@ html, body {
     gap: 30px;
     padding-bottom: 40px;
 }
-#propList .list-card { margin-bottom: 0; }
+#propList .list-card { margin-bottom: 0; text-align: left; }
+#propList .list-card > div:last-child,
+#propList .list-card > div:last-child > div:first-child { text-align: left !important; align-items: flex-start; }
 
 /* =========================================
    6. MODERN LIST STYLING 
@@ -211,7 +213,7 @@ html, body {
 .notification-item { padding: 15px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 15px; cursor: pointer; transition: 0.2s; border-radius: 8px; }
 .notification-item:hover { background-color: #f8f9fa; }
 
-footer { background: #1a202c; color: #a0aec0; text-align: center; padding: 25px; font-size: 0.9rem; margin-top: auto; }
+footer { background: #1a252f; color: #bdc3c7; text-align: center; padding: 25px 20px; font-size: 0.9rem; margin-top: auto; border-top: 1px solid rgba(255,255,255,0.05); }
 
 /* ============================
    10. BACKGROUND ANIMATION (RESTORED)
@@ -238,4 +240,47 @@ footer { background: #1a202c; color: #a0aec0; text-align: center; padding: 25px;
     #reqList .list-card, #paymentList .list-card { flex-direction: column; align-items: flex-start; gap: 15px; }
     #reqList .list-card > div:last-child { width: 100%; display: flex; justify-content: flex-end; }
     .tabs { overflow-x: auto; padding-bottom: 5px; }
+}
+/* === OWNER CARD LEFT ALIGN == */
+#propList .list-card,
+#propList .list-card > div:last-child,
+#propList .list-card > div:last-child > div:first-child,
+#propList .list-card h4,
+#propList .list-card p {
+    text-align: left !important;
+}
+#propList .list-card > div:last-child {
+    width: 100%;
+    flex-wrap: nowrap !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+}
+#propList .list-card > div:last-child > div:first-child {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+}
+
+/* === OWNER CARD ACTIONS LEFT ALIGN === */
+#propList .list-card > div:last-child {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+}
+#propList .list-card > div:last-child > div:last-child {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+    width: 100%;
+}
+#propList .list-card > div:last-child > div:last-child > div:first-child {
+    justify-content: flex-start !important;
+    gap: 14px !important;
+}
+#propList .list-card > div:last-child > div:last-child > span,
+#propList .list-card > div:last-child > div:last-child > div:last-child {
+    align-self: flex-start !important;
+    margin-left: 0 !important;
+    margin-top: 2px !important;
 }

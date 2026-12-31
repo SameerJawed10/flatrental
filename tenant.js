@@ -53,11 +53,15 @@ document.addEventListener("DOMContentLoaded", () => {
 function switchTab(tabName) {
     currentTab = tabName;
     document.getElementById('btnAvailable').classList.remove('active');
+    document.getElementById('btnRequested')?.classList.remove('active');
     document.getElementById('btnRented').classList.remove('active');
 
     if (tabName === 'available') {
         document.getElementById('btnAvailable').classList.add('active');
         document.getElementById('pageTitle').innerText = "Available Properties";
+    } else if (tabName === 'requested') {
+        document.getElementById('btnRequested')?.classList.add('active');
+        document.getElementById('pageTitle').innerText = "Requested Properties";
     } else {
         document.getElementById('btnRented').classList.add('active');
         document.getElementById('pageTitle').innerText = "My Rented Properties";
@@ -100,11 +104,18 @@ function render() {
     let filtered = allProperties.filter(p => {
         if (cityVal !== 'All' && (p.city || "").toLowerCase().trim() !== cityVal.toLowerCase().trim()) return false;
 
-        let pStatus = (p.status || "").toLowerCase();
+        const pStatus = (p.status || "").toLowerCase();
+        const myReq = (p.my_request_status || "").toLowerCase();
+        const isApprovedForMe = (myReq === 'approved' || myReq === 'booked');
+        const isOccupied = (pStatus === 'occupied' || pStatus === 'booked' || Number(p.has_approved_request) === 1);
+
         if (currentTab === 'available') {
-            return pStatus === 'available' || pStatus === 'requested';
+            return !isOccupied && !isApprovedForMe && myReq !== 'pending';
         }
-        return pStatus === 'occupied' || pStatus === 'booked';
+        if (currentTab === 'requested') {
+            return !isApprovedForMe && (myReq === 'pending' || myReq === 'declined' || myReq === 'rejected');
+        }
+        return isApprovedForMe;
     });
 
     if (priceVal === 'low') filtered.sort((a, b) => parseFloat(a.price) - parseFloat(b.price));
@@ -121,15 +132,32 @@ function render() {
 
         filtered.forEach(flat => {
             let statusLower = (flat.status || "").toLowerCase();
+            const myReqLower = (flat.my_request_status || "").toLowerCase();
             let badgeClass = 'status-available';
             let badgeText = flat.status || 'Available';
+            const isApprovedForMe = (myReqLower === 'approved' || myReqLower === 'booked' || myReqLower === 'paid');
+            const isDeclinedForMe = (myReqLower === 'declined' || myReqLower === 'rejected');
 
-            if (statusLower === 'occupied' || statusLower === 'booked') {
+            if (currentTab === 'requested') {
+                if (isDeclinedForMe) {
+                    badgeClass = 'status-declined';
+                    badgeText = 'Declined';
+                } else if (isApprovedForMe) {
+                    badgeClass = 'status-occupied';
+                    badgeText = 'Rented by You';
+                } else {
+                    badgeClass = 'status-requested';
+                    badgeText = 'Requested';
+                }
+            } else if (isApprovedForMe) {
                 badgeClass = 'status-occupied';
-                badgeText = "Rented by You";
-            } else if (statusLower === 'requested') {
+                badgeText = 'Rented by You';
+            } else if (statusLower === 'occupied' || statusLower === 'booked') {
+                badgeClass = 'status-occupied';
+                badgeText = 'Occupied';
+            } else if (myReqLower === 'pending' || statusLower === 'requested') {
                 badgeClass = 'status-requested';
-                badgeText = "Requested";
+                badgeText = 'Requested';
             }
 
             let priceDisplay = flat.price ? parseInt(flat.price, 10).toLocaleString() : "0";
@@ -551,3 +579,29 @@ function clearAllNotifications() {
     })
     .catch(err => console.error(err));
 }
+window.addEventListener("pageshow", function(e) {
+  var u = null;
+  try { u = JSON.parse(localStorage.getItem("currentUser") || "null"); } catch (err) {}
+  var img = document.getElementById("navAvatarImg");
+  if (img && u && u.avatar) {
+    var sep = u.avatar.indexOf("?") >= 0 ? "&" : "?";
+    img.src = u.avatar.replace(/([?&])t=\d+(&|$)/, "$1").replace(/[?&]$/, "") + sep + "t=" + Date.now();
+    img.style.display = "block";
+  }
+  if (u && u.email && (e.persisted || document.visibilityState === "visible")) {
+    fetch("api/get_user.php?email=" + encodeURIComponent(u.email) + "&t=" + Date.now())
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (d && d.status === "success" && d.user && d.user.avatar) {
+          u.name = d.user.name || u.name;
+          u.avatar = d.user.avatar;
+          localStorage.setItem("currentUser", JSON.stringify(u));
+          if (img) {
+            var s = d.user.avatar.indexOf("?") >= 0 ? "&" : "?";
+            img.src = d.user.avatar + s + "t=" + Date.now();
+            img.style.display = "block";
+          }
+        }
+      }).catch(function(){});
+  }
+});

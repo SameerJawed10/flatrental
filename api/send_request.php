@@ -12,6 +12,12 @@ if (isset($data['property_id']) && isset($data['tenant_email'])) {
     $p_title = isset($data['property_title']) ? (string)$data['property_title'] : "Property #" . $p_id;
 
     if ($p_id <= 0 || $t_email === '') {
+    if (strcasecmp($t_email, $o_email) === 0 && $o_email !== '') {
+        echo json_encode(["status" => "error", "message" => "You cannot request your own property."]);
+        $conn->close();
+        exit;
+    }
+
         echo json_encode(["status" => "error", "message" => "Invalid Data"]);
         $conn->close();
         exit;

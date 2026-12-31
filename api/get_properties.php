@@ -41,24 +41,51 @@ function dreamhome_normalize_img_path(?string $raw): string
     return implode(',', $result);
 }
 
-$sql_base = "SELECT p.*, u.name AS owner_name
-             FROM properties p
-             LEFT JOIN users u ON p.owner_email = u.email";
+$sql_base = "SELECT p.*, u.name AS owner_name,
+             EXISTS (
+                 SELECT 1 FROM requests ra
+                 WHERE ra.property_id = p.id AND ra.status = 'Approved'
+             ) AS has_approved_request";
 
 if (isset($_GET['owner_email']) && $_GET['owner_email'] !== '') {
     $owner_email = $conn->real_escape_string($_GET['owner_email']);
-    $sql = "$sql_base WHERE p.owner_email = '$owner_email' ORDER BY p.id DESC";
+    $sql = "$sql_base, NULL AS my_request_status
+            FROM properties p
+            LEFT JOIN users u ON p.owner_email = u.email
+            WHERE p.owner_email = '$owner_email'
+            ORDER BY p.id DESC";
 } elseif (isset($_GET['id']) && $_GET['id'] !== '') {
     $id  = (int)$_GET['id'];
-    $sql = "$sql_base WHERE p.id = $id LIMIT 1";
+    $sql = "$sql_base, NULL AS my_request_status
+            FROM properties p
+            LEFT JOIN users u ON p.owner_email = u.email
+            WHERE p.id = $id LIMIT 1";
 } elseif (isset($_GET['tenant_email']) && $_GET['tenant_email'] !== '') {
     $tenant_email = $conn->real_escape_string($_GET['tenant_email']);
-    $sql = "$sql_base
+    $sql = "$sql_base,
+            (
+                SELECT r.status
+                FROM requests r
+                WHERE r.property_id = p.id AND r.tenant_email = '$tenant_email'
+                ORDER BY r.id DESC
+                LIMIT 1
+            ) AS my_request_status
+            FROM properties p
+            LEFT JOIN users u ON p.owner_email = u.email
             WHERE p.status IN ('Available', 'Requested')
-            OR (p.id IN (SELECT property_id FROM requests WHERE tenant_email = '$tenant_email' AND status IN ('Pending', 'Booked')))
+               OR EXISTS (
+                   SELECT 1 FROM requests rt
+                   WHERE rt.property_id = p.id
+                     AND rt.tenant_email = '$tenant_email'
+                     AND rt.status IN ('Pending', 'Approved', 'Booked', 'Declined', 'Rejected')
+               )
             ORDER BY p.id DESC";
 } else {
-    $sql = "$sql_base WHERE p.status IN ('Available', 'Requested') ORDER BY p.id DESC";
+    $sql = "$sql_base, NULL AS my_request_status
+            FROM properties p
+            LEFT JOIN users u ON p.owner_email = u.email
+            WHERE p.status IN ('Available', 'Requested')
+            ORDER BY p.id DESC";
 }
 
 $result = $conn->query($sql);
@@ -66,8 +93,9 @@ $data = [];
 
 if ($result) {
     while ($row = $result->fetch_assoc()) {
-        $row['raw_img_path'] = $row['img_path'] ?? '';
-        $row['img_path']     = dreamhome_normalize_img_path($row['img_path'] ?? '');
+        $row['raw_img_path']       = $row['img_path'] ?? '';
+        $row['img_path']           = dreamhome_normalize_img_path($row['img_path'] ?? '');
+        $row['has_approved_request'] = (int)($row['has_approved_request'] ?? 0);
         $data[] = $row;
     }
 }

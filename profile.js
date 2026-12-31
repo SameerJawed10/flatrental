@@ -95,7 +95,7 @@ function saveProfile(e) {
             
             // Local Storage Update
             user.name = document.getElementById('pName').value;
-            if(data.new_avatar) user.avatar = data.new_avatar;
+            if(data.new_avatar) { const sep = data.new_avatar.includes("?") ? "&" : "?"; user.avatar = data.new_avatar + sep + "t=" + Date.now(); }
             localStorage.setItem('currentUser', JSON.stringify(user));
             
             // 2 Second wait karein taaki user popup dekh sake, phir reload
@@ -123,3 +123,4 @@ function previewImage(event) {
     reader.onload = function(){ document.getElementById('avatarPreview').src = reader.result; }
     reader.readAsDataURL(event.target.files[0]);
 }
+window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
