@@ -13,7 +13,10 @@ $address     = $_POST['address'] ?? '';
 $description = $_POST['description'] ?? '';
 $beds        = $_POST['beds'] ?? 0;
 $baths       = $_POST['baths'] ?? 0;
-$amenities   = $_POST['amenities'] ?? '';
+$amenities   = trim((string)($_POST['amenities'] ?? ''));
+if ($amenities === '0') {
+    $amenities = '';
+}
 
 $imagePaths   = '';
 $hasNewUpload = false;
@@ -62,13 +65,42 @@ if (isset($_FILES['images']) && is_array($_FILES['images']['name'])) {
         }
     }
 
-    if ($hasNewUpload) {
-        $imagePaths = implode(',', $uploadedFiles);
-    }
 }
 
-if (!$hasNewUpload && isset($_POST['existing_image'])) {
-    $imagePaths = $_POST['existing_image'];
+$maxImages = 10;
+$existingRaw = trim((string)($_POST['existing_image'] ?? ''));
+$existingPresent = isset($_POST['existing_image_present']) && $_POST['existing_image_present'] === '1';
+
+$existingList = [];
+if ($existingRaw !== '' && $existingRaw !== '0') {
+    $existingList = array_values(array_filter(
+        array_map('trim', explode(',', $existingRaw)),
+        fn($v) => $v !== '' && $v !== '0'
+    ));
+} elseif (!$existingPresent && $id !== '') {
+    $imgStmt = $conn->prepare("SELECT img_path FROM properties WHERE id = ? AND owner_email = ? LIMIT 1");
+    $idTmp = (int)$id;
+    $imgStmt->bind_param('is', $idTmp, $ownerEmail);
+    if ($imgStmt->execute()) {
+        $imgStmt->bind_result($dbImg);
+        if ($imgStmt->fetch() && !empty($dbImg) && $dbImg !== '0') {
+            $existingList = array_values(array_filter(
+                array_map('trim', explode(',', $dbImg)),
+                fn($v) => $v !== '' && $v !== '0'
+            ));
+        }
+    }
+    $imgStmt->close();
+}
+
+$uploadedList = $uploadedFiles ?? [];
+$mergedImages = array_slice(array_values(array_unique(array_merge($existingList, $uploadedList))), 0, $maxImages);
+$imagePaths   = implode(',', $mergedImages);
+
+if ($id === '' && (trim($ownerEmail) === '' || trim($title) === '')) {
+    http_response_code(400);
+    echo json_encode(["status" => "error", "message" => "Owner email and title are required."]);
+    exit;
 }
 
 if ($id === '') {
@@ -92,6 +124,10 @@ if ($id === '') {
         $status
     );
 } else {
+    $idInt = (int)$id;
+    $bedsInt = (int)$beds;
+    $bathsInt = (int)$baths;
+    $priceFloat = (float)$price;
     $stmt = $conn->prepare(
         "UPDATE properties
          SET title = ?, price = ?, city = ?, address = ?, description = ?,
@@ -99,21 +135,20 @@ if ($id === '') {
          WHERE id = ? AND owner_email = ?"
     );
     $stmt->bind_param(
-        'sdsssiiisis',
+        'sdsssiissis',
         $title,
-        $price,
+        $priceFloat,
         $city,
         $address,
         $description,
-        $beds,
-        $baths,
+        $bedsInt,
+        $bathsInt,
         $amenities,
         $imagePaths,
-        $id,
+        $idInt,
         $ownerEmail
     );
 }
-
 if ($stmt && $stmt->execute()) {
     echo json_encode(['status' => 'success', 'message' => 'Property Saved']);
 } else {

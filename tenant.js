@@ -55,6 +55,7 @@ function switchTab(tabName) {
     document.getElementById('btnAvailable').classList.remove('active');
     document.getElementById('btnRequested')?.classList.remove('active');
     document.getElementById('btnRented').classList.remove('active');
+    document.getElementById('btnFavorites')?.classList.remove('active');
 
     if (tabName === 'available') {
         document.getElementById('btnAvailable').classList.add('active');
@@ -62,11 +63,41 @@ function switchTab(tabName) {
     } else if (tabName === 'requested') {
         document.getElementById('btnRequested')?.classList.add('active');
         document.getElementById('pageTitle').innerText = "Requested Properties";
+    } else if (tabName === 'favorites') {
+        document.getElementById('btnFavorites')?.classList.add('active');
+        document.getElementById('pageTitle').innerText = "Favorite Properties";
     } else {
         document.getElementById('btnRented').classList.add('active');
         document.getElementById('pageTitle').innerText = "My Rented Properties";
     }
     render();
+}
+
+function toggleFavorite(event, propId) {
+    if (event) event.stopPropagation();
+    const user = JSON.parse(localStorage.getItem('currentUser'));
+    if (!user || !user.email) return;
+
+    fetch('api/toggle_favorite.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_email: user.email, property_id: propId })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.status === 'success') {
+            const prop = allProperties.find(x => Number(x.id) === Number(propId));
+            if (prop) prop.is_favorited = Number(data.is_favorited);
+            const dHeart = document.getElementById('d-heart');
+            if (dHeart) {
+                const favNow = Number(data.is_favorited) === 1;
+                dHeart.className = `${favNow ? 'fas' : 'far'} fa-heart heart-btn`;
+                dHeart.style.color = favNow ? '#e74c3c' : '#7f8c8d';
+            }
+            render();
+        }
+    })
+    .catch(err => console.error('Favorite toggle failed:', err));
 }
 
 // --- 3. FETCH PROPERTIES ---
@@ -115,6 +146,9 @@ function render() {
         if (currentTab === 'requested') {
             return !isApprovedForMe && (myReq === 'pending' || myReq === 'declined' || myReq === 'rejected');
         }
+        if (currentTab === 'favorites') {
+            return Number(p.is_favorited) === 1;
+        }
         return isApprovedForMe;
     });
 
@@ -125,7 +159,7 @@ function render() {
     if (filtered.length === 0) {
         if (noRes) {
             noRes.style.display = 'block';
-            noRes.innerText = currentTab === 'available' ? "No properties available." : "You haven't rented any properties yet.";
+            noRes.innerText = currentTab === 'available' ? "No properties available." : currentTab === 'favorites' ? "You haven't saved any favorite properties yet." : currentTab === 'requested' ? "You haven't requested any properties yet." : "You haven't rented any properties yet.";
         }
     } else {
         if (noRes) noRes.style.display = 'none';
@@ -196,14 +230,31 @@ function render() {
                     </button>
                 </div>` : '';
 
+            const isFav = Number(flat.is_favorited) === 1;
+            const amenitiesArr = flat.amenities
+                ? flat.amenities.split(',').map(a => a.trim()).filter(a => a && a !== '0')
+                : [];
+            const amenitiesHTML = `<div class="amenities-meta" style="margin-top:6px; font-size:0.82rem; color:#555;">
+                <i class="fas fa-check-circle" style="color:#2ecc71;"></i> Amenities: ${amenitiesArr.length}
+                ${amenitiesArr.length ? `<span style="color:#777;">(${amenitiesArr.slice(0, 3).join(', ')}${amenitiesArr.length > 3 ? '...' : ''})</span>` : ''}
+            </div>`;
+            const heartBtnHTML = `<button type="button" class="fav-btn"
+                onclick="toggleFavorite(event, ${flat.id})"
+                title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}"
+                style="position:absolute; top:10px; right:10px; z-index:100; width:36px; height:36px; border-radius:50%; border:none; background:rgba(255,255,255,0.92); color:${isFav ? '#e74c3c' : '#7f8c8d'}; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,0.18);">
+                <i class="${isFav ? 'fas' : 'far'} fa-heart"></i>
+            </button>`;
+
             container.innerHTML += `
-            <div class="card" onclick="openDetails(${flat.id})">
+            <div class="card" style="position:relative;" onclick="openDetails(${flat.id})">
                 <span class="card-status ${badgeClass}">${badgeText}</span>
+                ${heartBtnHTML}
                 ${sliderHTML}
                 <div class="card-body">
                     <span class="price">PKR ${priceDisplay}</span>
                     <h3>${flat.title}</h3>
                     <div class="location-tag"><i class="fas fa-map-marker-alt"></i> ${flat.city}</div>
+                    ${amenitiesHTML}
                     ${proceedBtnHTML}
                 </div>
             </div>`;
@@ -246,9 +297,21 @@ function openDetails(id) {
     document.getElementById('d-beds').innerText = flat.beds || 0;
     document.getElementById('d-baths').innerText = flat.baths || 0;
 
+    const dHeart = document.getElementById('d-heart');
+    if (dHeart) {
+        const isFavModal = Number(flat.is_favorited) === 1;
+        dHeart.className = `${isFavModal ? 'fas' : 'far'} fa-heart heart-btn`;
+        dHeart.style.color = isFavModal ? '#e74c3c' : '#7f8c8d';
+        dHeart.onclick = (e) => toggleFavorite(e, flat.id);
+    }
+
     const amenDiv = document.getElementById('d-amenities');
-    amenDiv.innerHTML = flat.amenities
-        ? flat.amenities.split(',').map(i => `<span class="amenity"><i class="fas fa-check-circle"></i> ${i.trim()}</span>`).join('')
+    const modalAmenities = (flat.amenities || '')
+        .split(',')
+        .map(i => i.trim())
+        .filter(i => i && i !== '0');
+    amenDiv.innerHTML = modalAmenities.length
+        ? modalAmenities.map(i => `<span class="amenity"><i class="fas fa-check-circle"></i> ${i}</span>`).join('')
         : '<span style="color:#999;">No amenities.</span>';
 
     const actionArea = document.getElementById('actionArea');
