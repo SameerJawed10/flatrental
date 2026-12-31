@@ -1,4 +1,25 @@
 <?php
+function dreamhome_imds_credentials(): array
+{
+    static $c = null;
+    if ($c !== null) {
+        return $c;
+    }
+
+    $o = shell_exec('HOME=/tmp AWS_CONFIG_FILE=/dev/null aws configure export-credentials --format env-no-export 2>/dev/null');
+    if (is_string($o) && trim($o) !== '') {
+        $env = parse_ini_string($o);
+        if (is_array($env) && !empty($env['AWS_ACCESS_KEY_ID']) && !empty($env['AWS_SECRET_ACCESS_KEY'])) {
+            return $c = [
+                'key'    => trim($env['AWS_ACCESS_KEY_ID']),
+                'secret' => trim($env['AWS_SECRET_ACCESS_KEY']),
+                'token'  => trim($env['AWS_SESSION_TOKEN'] ?? ''),
+            ];
+        }
+    }
+
+    return $c = [];
+}
 
 function dreamhome_s3_config(): array
 {
@@ -7,6 +28,15 @@ function dreamhome_s3_config(): array
     $key    = getenv('AWS_ACCESS_KEY_ID') ?: ($_SERVER['AWS_ACCESS_KEY_ID'] ?? '');
     $secret = getenv('AWS_SECRET_ACCESS_KEY') ?: ($_SERVER['AWS_SECRET_ACCESS_KEY'] ?? '');
     $token  = getenv('AWS_SESSION_TOKEN') ?: ($_SERVER['AWS_SESSION_TOKEN'] ?? '');
+
+    if ($bucket !== '' && ($key === '' || $secret === '')) {
+        $imds = dreamhome_imds_credentials();
+        if (!empty($imds)) {
+            $key    = $imds['key'];
+            $secret = $imds['secret'];
+            $token  = $imds['token'];
+        }
+    }
 
     return [
         'enabled' => ($bucket !== '' && $key !== '' && $secret !== ''),
