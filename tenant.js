@@ -303,6 +303,8 @@ function submitFeedback() {
         btn.innerText = "Submit";
         btn.disabled = false;
         if (data.status === 'success') {
+            lastNotifSig = "0:";
+            if (typeof showCustomAlert === 'function') showCustomAlert("Cleared", "All notifications cleared.", true);
             document.getElementById('feedbackModal').style.display = 'none';
             showCustomAlert("Success", data.message, true);
         } else {
@@ -494,6 +496,7 @@ function payBooking(reqId, propId, price, ownerEmail, title) {
 }
 
 // --- 8. NOTIFICATION FUNCTIONS ---
+let lastNotifSig = null;
 function updateNotificationCount() {
     const user = JSON.parse(localStorage.getItem('currentUser'));
     if (!user || !user.email) return;
@@ -511,6 +514,13 @@ function updateNotificationCount() {
             badge.innerText = '0';
             badge.style.display = 'none';
         }
+        const { items } = normalizeNotificationsResponse(data);
+        const topId = items[0]?.id ?? items[0]?.notification_id ?? "";
+        const sig = `${count}:${topId}`;
+        if (lastNotifSig !== null && sig !== lastNotifSig && typeof fetchProperties === "function") {
+            fetchProperties();
+        }
+        lastNotifSig = sig;
     })
     .catch(err => console.error("Notif Error:", err));
 }
@@ -557,9 +567,33 @@ function showNotifications() {
     });
 }
 
+let clearConfirmPending = false;
 function clearAllNotifications() {
     const user = JSON.parse(localStorage.getItem('currentUser'));
-    if (!confirm("Clear all notifications?")) return;
+    if (!user || !user.email) return;
+    if (!clearConfirmPending) {
+        clearConfirmPending = true;
+        const list = document.getElementById('notificationList');
+        if (list && !document.getElementById('clearNotifConfirmBar')) {
+            const bar = document.createElement('div');
+            bar.id = 'clearNotifConfirmBar';
+            bar.style.cssText = "padding:12px 14px;margin-bottom:10px;background:#fff8eb;border:1px solid #f3d299;border-left:4px solid #e74c3c;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:0.9rem;box-shadow:0 2px 8px rgba(15,23,42,0.06);";
+            bar.innerHTML = "<span style=\"color:#1e293b;font-weight:600;line-height:1.3;\">Clear all notifications?</span><span style=\"display:flex;gap:8px;flex-shrink:0;\"><button type=\"button\" onclick=\"confirmClearAllNotifications()\" style=\"padding:6px 14px;border:none;border-radius:8px;background:#e74c3c;color:#fff;font-weight:600;font-size:0.84rem;cursor:pointer;box-shadow:0 2px 6px rgba(231,76,60,0.28);\">Confirm</button><button type=\"button\" onclick=\"cancelClearAllNotifications()\" style=\"padding:6px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#334155;font-weight:600;font-size:0.84rem;cursor:pointer;\">Cancel</button></span>";
+            list.prepend(bar);
+        }
+        return;
+    }
+    confirmClearAllNotifications();
+}
+function cancelClearAllNotifications() {
+    clearConfirmPending = false;
+    document.getElementById('clearNotifConfirmBar')?.remove();
+}
+function confirmClearAllNotifications() {
+    clearConfirmPending = false;
+    document.getElementById('clearNotifConfirmBar')?.remove();
+    const user = JSON.parse(localStorage.getItem('currentUser'));
+    if (!user || !user.email) return;
 
     fetch('api/clear_notifications.php', {
         method: 'POST',
