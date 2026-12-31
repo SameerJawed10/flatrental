@@ -49,14 +49,19 @@ $sql_base = "SELECT p.*, u.name AS owner_name,
 
 if (isset($_GET['owner_email']) && $_GET['owner_email'] !== '') {
     $owner_email = $conn->real_escape_string($_GET['owner_email']);
-    $sql = "$sql_base, NULL AS my_request_status
+    $sql = "$sql_base, NULL AS my_request_status, 0 AS is_favorited
             FROM properties p
             LEFT JOIN users u ON p.owner_email = u.email
             WHERE p.owner_email = '$owner_email'
             ORDER BY p.id DESC";
 } elseif (isset($_GET['id']) && $_GET['id'] !== '') {
-    $id  = (int)$_GET['id'];
-    $sql = "$sql_base, NULL AS my_request_status
+    $id = (int)$_GET['id'];
+    $fav_expr = "0 AS is_favorited";
+    if (isset($_GET['tenant_email']) && $_GET['tenant_email'] !== '') {
+        $tenant_email = $conn->real_escape_string($_GET['tenant_email']);
+        $fav_expr = "EXISTS (SELECT 1 FROM favorites f WHERE f.property_id = p.id AND f.user_email = '$tenant_email') AS is_favorited";
+    }
+    $sql = "$sql_base, NULL AS my_request_status, $fav_expr
             FROM properties p
             LEFT JOIN users u ON p.owner_email = u.email
             WHERE p.id = $id LIMIT 1";
@@ -69,7 +74,11 @@ if (isset($_GET['owner_email']) && $_GET['owner_email'] !== '') {
                 WHERE r.property_id = p.id AND r.tenant_email = '$tenant_email'
                 ORDER BY r.id DESC
                 LIMIT 1
-            ) AS my_request_status
+            ) AS my_request_status,
+            EXISTS (
+                SELECT 1 FROM favorites f
+                WHERE f.property_id = p.id AND f.user_email = '$tenant_email'
+            ) AS is_favorited
             FROM properties p
             LEFT JOIN users u ON p.owner_email = u.email
             WHERE p.status IN ('Available', 'Requested')
@@ -81,7 +90,7 @@ if (isset($_GET['owner_email']) && $_GET['owner_email'] !== '') {
                )
             ORDER BY p.id DESC";
 } else {
-    $sql = "$sql_base, NULL AS my_request_status
+    $sql = "$sql_base, NULL AS my_request_status, 0 AS is_favorited
             FROM properties p
             LEFT JOIN users u ON p.owner_email = u.email
             WHERE p.status IN ('Available', 'Requested')
@@ -96,6 +105,7 @@ if ($result) {
         $row['raw_img_path']       = $row['img_path'] ?? '';
         $row['img_path']           = dreamhome_normalize_img_path($row['img_path'] ?? '');
         $row['has_approved_request'] = (int)($row['has_approved_request'] ?? 0);
+        $row['is_favorited']         = (int)($row['is_favorited'] ?? 0);
         $data[] = $row;
     }
 }

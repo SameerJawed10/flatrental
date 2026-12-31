@@ -6,6 +6,7 @@ if (!currentUser || currentUser.role !== 'owner') window.location.href = 'index.
 
 // GLOBAL VARIABLE FOR IMAGES
 let stagedFiles = []; // Ye images ko hold karega
+let existingImages = [];
 let amenitiesList = []; // Global Array for Amenities
 let myProperties = [];  // Global Data for Edit
 
@@ -164,7 +165,8 @@ function openAddModal() {
     renderAmenities();
 
     stagedFiles = [];
-    document.getElementById('img-preview').innerHTML = '<span style="color:#999; margin:auto;">No images selected</span>';
+    existingImages = [];
+    renderPreview();
     document.getElementById('addModal').style.display = 'flex';
 }
 
@@ -186,34 +188,85 @@ function editProperty(id) {
     document.getElementById('p-baths').value = flat.baths;
 
     stagedFiles = [];
-    const previewSrc = resolveImgSrc(flat.img_path, 'https://via.placeholder.com/300');
-    document.getElementById('img-preview').innerHTML = `<img src="${previewSrc}" style="width:100%; height:100%; object-fit:cover;">`;
+    const rawImgs = flat.raw_img_path || flat.img_path || '';
+    existingImages = typeof rawImgs === 'string'
+        ? rawImgs.split(',').map(s => s.trim()).filter(s => s && s !== '0')
+        : [];
+    renderPreview();
 
-    amenitiesList = (flat.amenities && flat.amenities.trim() !== "") ? flat.amenities.split(', ') : [];
+    amenitiesList = (flat.amenities && flat.amenities.trim() !== '' && flat.amenities.trim() !== '0') ? flat.amenities.split(',').map(s => s.trim()).filter(s => s && s !== '0') : [];
     renderAmenities();
 
     document.getElementById('addModal').style.display = 'flex';
 }
 
-// E. DELETE PROPERTY
-function deleteProperty(id) {
-    if (!confirm("Are you sure you want to delete this property?")) return;
+// E. DELETE PROPERTY (Custom Modal)
+let pendingDeleteId = null;
 
-    fetch('api/delete_property.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: id })
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.status === 'success') {
-            showBox("Deleted", "Property removed.", true);
-            notifySave("Property removed.", "success");
-            loadProps();
-        } else {
-            showBox("Error", "Could not delete.", false);
-        }
-    });
+function closeDeleteModal() {
+    pendingDeleteId = null;
+    const modal = document.getElementById('deleteConfirmModal');
+    if (modal) modal.style.display = 'none';
+}
+
+function deleteProperty(id) {
+    pendingDeleteId = id;
+    const modal = document.getElementById('deleteConfirmModal');
+    const confirmBtn = document.getElementById('confirmDeleteBtn');
+    if (!modal || !confirmBtn) return;
+
+    modal.style.display = 'flex';
+    confirmBtn.onclick = () => {
+        const targetId = pendingDeleteId;
+        closeDeleteModal();
+        if (!targetId) return;
+
+        fetch('api/delete_property.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: targetId })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                showBox("Deleted", "Property removed.", true);
+                notifySave("Property removed.", "success");
+                loadProps();
+            } else {
+                showBox("Error", "Could not delete.", false);
+            }
+        });
+    };
+}
+
+function deleteProperty(id) {
+    pendingDeleteId = id;
+    const modal = document.getElementById('deleteConfirmModal');
+    const confirmBtn = document.getElementById('confirmDeleteBtn');
+    if (!modal || !confirmBtn) return;
+
+    modal.style.display = 'flex';
+    confirmBtn.onclick = () => {
+        const targetId = pendingDeleteId;
+        closeDeleteModal();
+        if (!targetId) return;
+
+        fetch('api/delete_property.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: targetId })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                showBox("Deleted", "Property removed.", true);
+                notifySave("Property removed.", "success");
+                loadProps();
+            } else {
+                showBox("Error", "Could not delete.", false);
+            }
+        });
+    };
 }
 
 // --- 1. LOAD REQUESTS ---
@@ -573,24 +626,64 @@ function handleNewImages() {
     input.value = '';
 }
 
+function removeExistingImage(idx) {
+    existingImages.splice(idx, 1);
+    const hidden = document.getElementById('p-existing-img');
+    if (hidden) hidden.value = existingImages.join(',');
+    renderPreview();
+}
+
+function removeStagedImage(idx) {
+    stagedFiles.splice(idx, 1);
+    renderPreview();
+}
+
 function renderPreview() {
     const container = document.getElementById('img-preview');
     container.innerHTML = '';
 
-    if (stagedFiles.length === 0) {
+    if (existingImages.length === 0 && stagedFiles.length === 0) {
         container.innerHTML = '<span style="color:#999; margin:auto;">No images selected</span>';
         return;
     }
+
+    existingImages.forEach((imgPath, index) => {
+        const div = document.createElement('div');
+        div.style.cssText = "position:relative; width:80px; height:80px; border-radius:5px; overflow:hidden; border:1px solid #ccc; flex-shrink:0;";
+
+        const img = document.createElement('img');
+        img.src = resolveImgSrc(imgPath, 'https://via.placeholder.com/300');
+        img.style.cssText = "width:100%; height:100%; object-fit:cover;";
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.innerHTML = '&times;';
+        btn.style.cssText = "position:absolute; top:2px; right:2px; width:20px; height:20px; border:none; border-radius:3px; background:#e74c3c; color:#fff; cursor:pointer; line-height:1; font-size:14px;";
+        btn.onclick = () => removeExistingImage(index);
+
+        div.appendChild(img);
+        div.appendChild(btn);
+        container.appendChild(div);
+    });
 
     stagedFiles.forEach((file, index) => {
         const reader = new FileReader();
         reader.onload = function (e) {
             const div = document.createElement('div');
-            div.style.cssText = "position:relative; width:80px; height:80px; border-radius:5px; overflow:hidden; border:1px solid #ccc;";
-            div.innerHTML = `
-                <img src="${e.target.result}" style="width:100%; height:100%; object-fit:cover;">
-                <button onclick="removeImage(${index})" style="position:absolute; top:0; right:0; background:red; color:white; border:none; cursor:pointer; width:20px; height:20px; font-size:12px; line-height:1;">&times;</button>
-            `;
+            div.style.cssText = "position:relative; width:80px; height:80px; border-radius:5px; overflow:hidden; border:1px solid #ccc; flex-shrink:0;";
+
+            const img = document.createElement('img');
+            img.src = e.target.result;
+            img.style.cssText = "width:100%; height:100%; object-fit:cover;";
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.innerHTML = '&times;';
+            btn.style.cssText = "position:absolute; top:2px; right:2px; width:20px; height:20px; border:none; border-radius:3px; background:#e74c3c; color:#fff; cursor:pointer; line-height:1; font-size:14px;";
+            btn.onclick = () => removeStagedImage(index);
+
+            div.appendChild(img);
+            div.appendChild(btn);
             container.appendChild(div);
         };
         reader.readAsDataURL(file);
@@ -620,10 +713,11 @@ function saveProperty() {
     form.append('description', document.getElementById('p-desc').value);
     form.append('beds', document.getElementById('p-beds').value);
     form.append('baths', document.getElementById('p-baths').value);
-    form.append('amenities', amenitiesList.join(', '));
+    const cleanAmenities = amenitiesList.map(s => String(s).trim()).filter(s => s && s !== '0');
+    form.append('amenities', cleanAmenities.join(', '));
 
-    const existingImg = document.getElementById('p-existing-img');
-    if (existingImg) form.append('existing_image', existingImg.value);
+    form.append('existing_image', existingImages.join(','));
+    form.append('existing_image_present', '1');
 
     if (stagedFiles.length > 0) {
         stagedFiles.forEach(file => form.append('images[]', file));
