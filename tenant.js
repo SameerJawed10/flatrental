@@ -135,23 +135,30 @@ function render() {
             const myReqLower = (flat.my_request_status || "").toLowerCase();
             let badgeClass = 'status-available';
             let badgeText = flat.status || 'Available';
-            const isApprovedForMe = (myReqLower === 'approved' || myReqLower === 'booked' || myReqLower === 'paid');
+            const isPaidOrBookedForMe = (myReqLower === 'booked' || myReqLower === 'paid');
+            const isApprovedPendingPay = (myReqLower === 'approved');
             const isDeclinedForMe = (myReqLower === 'declined' || myReqLower === 'rejected');
 
             if (currentTab === 'requested') {
                 if (isDeclinedForMe) {
                     badgeClass = 'status-declined';
                     badgeText = 'Declined';
-                } else if (isApprovedForMe) {
+                } else if (isPaidOrBookedForMe) {
                     badgeClass = 'status-occupied';
                     badgeText = 'Rented by You';
+                } else if (isApprovedPendingPay) {
+                    badgeClass = 'status-requested';
+                    badgeText = 'Pay to Rent';
                 } else {
                     badgeClass = 'status-requested';
                     badgeText = 'Requested';
                 }
-            } else if (isApprovedForMe) {
+            } else if (isPaidOrBookedForMe) {
                 badgeClass = 'status-occupied';
                 badgeText = 'Rented by You';
+            } else if (isApprovedPendingPay) {
+                badgeClass = 'status-requested';
+                badgeText = 'Pay to Rent';
             } else if (statusLower === 'occupied' || statusLower === 'booked') {
                 badgeClass = 'status-occupied';
                 badgeText = 'Occupied';
@@ -180,6 +187,15 @@ function render() {
             }
             sliderHTML += `</div>`;
 
+            const proceedBtnHTML = isApprovedPendingPay ? `
+                <div style="display:flex; justify-content:center; margin-top:12px;">
+                    <button type="button"
+                        onclick="event.stopPropagation(); openApplicationPaymentForProperty(${flat.id});"
+                        style="background:#2ecc71; color:#fff; border:none; border-radius:8px; padding:9px 16px; font-weight:600; font-size:0.88rem; cursor:pointer; box-shadow:0 2px 6px rgba(46,204,113,0.28);">
+                        Proceed to Payment
+                    </button>
+                </div>` : '';
+
             container.innerHTML += `
             <div class="card" onclick="openDetails(${flat.id})">
                 <span class="card-status ${badgeClass}">${badgeText}</span>
@@ -188,6 +204,7 @@ function render() {
                     <span class="price">PKR ${priceDisplay}</span>
                     <h3>${flat.title}</h3>
                     <div class="location-tag"><i class="fas fa-map-marker-alt"></i> ${flat.city}</div>
+                    ${proceedBtnHTML}
                 </div>
             </div>`;
         });
@@ -236,12 +253,25 @@ function openDetails(id) {
 
     const actionArea = document.getElementById('actionArea');
     const statusLower = (flat.status || "").toLowerCase();
+    const myReqLower = (flat.my_request_status || "").toLowerCase();
+    const isPaidOrBooked = (myReqLower === 'booked' || myReqLower === 'paid');
+    const isApprovedPendingPay = (myReqLower === 'approved');
 
-    if (statusLower === 'available') {
+    if (isApprovedPendingPay) {
+        actionArea.innerHTML = `
+            <div style="display:flex; justify-content:center;">
+                <button type="button" class="btn-action"
+                    onclick="openApplicationPaymentForProperty(${flat.id})"
+                    style="background:#2ecc71; color:#fff; border:none; border-radius:8px; padding:11px 22px; font-weight:600; cursor:pointer;">
+                    Proceed to Payment
+                </button>
+            </div>
+        `;
+    } else if (statusLower === 'available') {
         actionArea.innerHTML = `<button class="btn-action btn-rent" onclick="requestRent(${flat.id}, '${flat.owner_email}', '${encodeURIComponent(flat.title || '')}')">Request to Rent</button>`;
     } else if (statusLower === 'requested') {
         actionArea.innerHTML = `<button class="btn-action" style="background:#f39c12; color:#fff; cursor:not-allowed;" disabled>Requested</button>`;
-    } else if (currentTab === 'rented') {
+    } else if (currentTab === 'rented' || isPaidOrBooked) {
         actionArea.innerHTML = `
             <div style="display:flex; gap:10px;">
                 <button class="btn-action btn-review" onclick="openFeedbackModal('Review', ${flat.id}, '${flat.owner_email}')">
@@ -639,3 +669,23 @@ window.addEventListener("pageshow", function(e) {
       }).catch(function(){});
   }
 });
+function openApplicationPaymentForProperty(propId) {
+    if (typeof closeModal === 'function') closeModal();
+    if (typeof openRentalModal === 'function') {
+        openRentalModal();
+    }
+    const user = JSON.parse(localStorage.getItem('currentUser') || 'null');
+    if (!user || !user.email || !propId) return;
+
+    fetch(`api/get_my_applications.php?email=${encodeURIComponent(user.email)}`)
+        .then(res => res.json())
+        .then(apps => {
+            const match = Array.isArray(apps)
+                ? apps.find(a => String(a.property_id) === String(propId) && String(a.status).toLowerCase() === 'approved')
+                : null;
+            if (match && typeof payBooking === 'function') {
+                payBooking(match.id, match.property_id, match.price, match.owner_email, match.property_title);
+            }
+        })
+        .catch(() => {});
+}
