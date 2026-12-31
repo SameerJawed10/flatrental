@@ -1,52 +1,101 @@
 <?php
 include 'db_connect.php';
 
-// JSON Header
 header('Content-Type: application/json');
 
-// --- LOGIC START ---
+function dreamhome_normalize_img_path(?string $raw): string
+{
+    $raw = trim((string)$raw);
+    if ($raw === '') {
+        return '';
+    }
 
-// Base Query: Properties + Owner Name
-$sql_base = "SELECT p.*, u.name AS owner_name 
-             FROM properties p 
-             LEFT JOIN users u ON p.owner_email = u.email";
+    $parts  = array_map('trim', explode(',', $raw));
+    $result = [];
 
-if (isset($_GET['owner_email'])) {
-    // SCENARIO 1: OWNER VIEW
-    // Owner ko apni saari properties dikhani hain
-    $owner_email = $_GET['owner_email'];
-    $sql = "$sql_base WHERE p.owner_email = '$owner_email' ORDER BY p.id DESC";
+    foreach ($parts as $item) {
+        if ($item === '') {
+            continue;
+        }
+        if (preg_match('#^https?://#i', $item)) {
+            $result[] = $item;
+            continue;
+        }
+        if (strpos($item, 's3://') === 0) {
+            $withoutScheme = substr($item, 5);
+            $slashPos      = strpos($withoutScheme, '/');
+            $key           = ($slashPos !== false) ? substr($withoutScheme, $slashPos + 1) : '';
+            if ($key !== '') {
+                $result[] = 'api/s3_image.php?key=' . rawurlencode($key);
+            }
+            continue;
+        }
+        $clean = ltrim($item, '/');
+        if (strpos($clean, 'properties/') === 0 || strpos($clean, 'avatars/') === 0) {
+            $result[] = 'api/s3_image.php?key=' . rawurlencode($clean);
+        } else {
+            $result[] = $clean;
+        }
+    }
 
-} elseif (isset($_GET['id'])) {
-    // SCENARIO 2: SINGLE PROPERTY DETAILS
-    $id = $_GET['id'];
-    $sql = "$sql_base WHERE p.id = '$id'";
-
-} elseif (isset($_GET['tenant_email'])) {
-    // SCENARIO 3: LOGGED-IN TENANT (Ali vs Ahmed Logic)
-    $tenant_email = $_GET['tenant_email'];
-    
-    // Logic: 
-    // 1. Ya tou Property 'Available' ho (Sabke liye)
-    // 2. YA PHIR Property 'Occupied' ho, lekin usay isi tenant ne 'Booked' kiya ho (Requests table check karega)
-    
-    $sql = "$sql_base 
-            WHERE p.status = 'Available' 
-            OR (p.id IN (SELECT property_id FROM requests WHERE tenant_email = '$tenant_email' AND status = 'Booked')) 
-            ORDER BY p.id DESC";
-
-} else {
-    // SCENARIO 4: GUEST VIEW (Not Logged In)
-    // Sirf Available dikhao
-    $sql = "$sql_base WHERE p.status = 'Available' ORDER BY p.id DESC";
+    return implode(',', $result);
 }
 
-// QUERY EXECUTION
-$result = $conn->query($sql);
+$sql_base = "SELECT p.*, u.name AS owner_name,
+             EXISTS (
+                 SELECT 1 FROM requests ra
+                 WHERE ra.property_id = p.id AND ra.status = 'Approved'
+             ) AS has_approved_request";
 
+if (isset($_GET['owner_email']) && $_GET['owner_email'] !== '') {
+    $owner_email = $conn->real_escape_string($_GET['owner_email']);
+    $sql = "$sql_base, NULL AS my_request_status
+            FROM properties p
+            LEFT JOIN users u ON p.owner_email = u.email
+            WHERE p.owner_email = '$owner_email'
+            ORDER BY p.id DESC";
+} elseif (isset($_GET['id']) && $_GET['id'] !== '') {
+    $id  = (int)$_GET['id'];
+    $sql = "$sql_base, NULL AS my_request_status
+            FROM properties p
+            LEFT JOIN users u ON p.owner_email = u.email
+            WHERE p.id = $id LIMIT 1";
+} elseif (isset($_GET['tenant_email']) && $_GET['tenant_email'] !== '') {
+    $tenant_email = $conn->real_escape_string($_GET['tenant_email']);
+    $sql = "$sql_base,
+            (
+                SELECT r.status
+                FROM requests r
+                WHERE r.property_id = p.id AND r.tenant_email = '$tenant_email'
+                ORDER BY r.id DESC
+                LIMIT 1
+            ) AS my_request_status
+            FROM properties p
+            LEFT JOIN users u ON p.owner_email = u.email
+            WHERE p.status IN ('Available', 'Requested')
+               OR EXISTS (
+                   SELECT 1 FROM requests rt
+                   WHERE rt.property_id = p.id
+                     AND rt.tenant_email = '$tenant_email'
+                     AND rt.status IN ('Pending', 'Approved', 'Booked', 'Declined', 'Rejected')
+               )
+            ORDER BY p.id DESC";
+} else {
+    $sql = "$sql_base, NULL AS my_request_status
+            FROM properties p
+            LEFT JOIN users u ON p.owner_email = u.email
+            WHERE p.status IN ('Available', 'Requested')
+            ORDER BY p.id DESC";
+}
+
+$result = $conn->query($sql);
 $data = [];
+
 if ($result) {
-    while($row = $result->fetch_assoc()) {
+    while ($row = $result->fetch_assoc()) {
+        $row['raw_img_path']       = $row['img_path'] ?? '';
+        $row['img_path']           = dreamhome_normalize_img_path($row['img_path'] ?? '');
+        $row['has_approved_request'] = (int)($row['has_approved_request'] ?? 0);
         $data[] = $row;
     }
 }

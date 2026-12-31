@@ -282,3 +282,29 @@ window.switchView = function(viewId) {
 function logout() { localStorage.removeItem('currentUser'); window.location.href = 'index.html'; }
 function toggleDropdown() { document.getElementById("dropdownMenu").classList.toggle('show'); }
 window.onclick = function(e) { if (!e.target.closest('.profile-dropdown')) document.getElementById("dropdownMenu").classList.remove('show'); }
+window.addEventListener("pageshow", function(e) {
+  var u = null;
+  try { u = JSON.parse(localStorage.getItem("currentUser") || "null"); } catch (err) {}
+  var img = document.getElementById("navAvatarImg");
+  if (img && u && u.avatar) {
+    var sep = u.avatar.indexOf("?") >= 0 ? "&" : "?";
+    img.src = u.avatar.replace(/([?&])t=\d+(&|$)/, "$1").replace(/[?&]$/, "") + sep + "t=" + Date.now();
+    img.style.display = "block";
+  }
+  if (u && u.email && (e.persisted || document.visibilityState === "visible")) {
+    fetch("api/get_user.php?email=" + encodeURIComponent(u.email) + "&t=" + Date.now())
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (d && d.status === "success" && d.user && d.user.avatar) {
+          u.name = d.user.name || u.name;
+          u.avatar = d.user.avatar;
+          localStorage.setItem("currentUser", JSON.stringify(u));
+          if (img) {
+            var s = d.user.avatar.indexOf("?") >= 0 ? "&" : "?";
+            img.src = d.user.avatar + s + "t=" + Date.now();
+            img.style.display = "block";
+          }
+        }
+      }).catch(function(){});
+  }
+});
